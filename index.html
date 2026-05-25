@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Mapper - Visual Data Transformation</title>
+    <style>
+        :root {
+            --primary: #84cc16;
+            --primary-dark: #65a30d;
+            --primary-light: #ecfccb;
+            --bg: #0a0a0f;
+            --surface: #121218;
+            --surface-hover: #1a1a24;
+            --text: #f1f5f9;
+            --text-muted: #64748b;
+            --border: #2d2d3d;
+            --accent-1: #22c55e;
+            --accent-2: #10b981;
+            --accent-3: #14b8a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            grid-template-rows: auto 1fr;
+            height: 100vh;
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent-2) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 20px rgba(132, 204, 22, 0.3);
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #0a0a0f;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+        }
+
+        .panel {
+            background: var(--surface);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .source-panel {
+            border-right: 1px solid var(--border);
+        }
+
+        .transform-panel {
+            border-left: 1px solid var(--border);
+        }
+
+        .json-tree {
+            font-family: 'Consolas', monospace;
+            font-size: 0.8rem;
+        }
+
+        .json-item {
+            padding: 0.5rem;
+            border-radius: 6px;
+            margin-bottom: 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .json-item:hover {
+            background: var(--surface-hover);
+        }
+
+        .json-item.selected {
+            background: rgba(132, 204, 22, 0.2);
+            border-left: 3px solid var(--primary);
+        }
+
+        .json-key {
+            color: var(--primary);
+        }
+
+        .json-value {
+            color: var(--text-muted);
+        }
+
+        .json-type {
+            font-size: 0.625rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 4px;
+            background: var(--border);
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .main-canvas {
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .canvas-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                radial-gradient(circle, var(--border) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.5;
+        }
+
+        .mapping-area {
+            position: relative;
+            height: 100%;
+            padding: 2rem;
+        }
+
+        .mapping-node {
+            position: absolute;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            min-width: 200px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            cursor: move;
+            transition: all 0.2s;
+        }
+
+        .mapping-node:hover {
+            border-color: var(--primary);
+            box-shadow: 0 10px 40px rgba(132, 204, 22, 0.2);
+        }
+
+        .mapping-node.source {
+            left: 50px;
+            top: 100px;
+            border-color: var(--accent-1);
+        }
+
+        .mapping-node.target {
+            right: 50px;
+            top: 100px;
+            border-color: var(--accent-2);
+        }
+
+        .mapping-node.transform {
+            left: 50%;
+            top: 200px;
+            transform: translateX(-50%);
+            border-color: var(--primary);
+            border-style: dashed;
+        }
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .node-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .source .node-icon {
+            background: rgba(34, 197, 94, 0.2);
+        }
+
+        .target .node-icon {
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        .transform .node-icon {
+            background: rgba(132, 204, 22, 0.2);
+        }
+
+        .node-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .node-content {
+            font-family: 'Consolas', monospace;
+            font-size: 0.75rem;
+        }
+
+        .node-field {
+            padding: 0.375rem 0.5rem;
+            background: var(--bg);
+            border-radius: 4px;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .field-connector {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            margin-right: 0.25rem;
+        }
+
+        .connector-line {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .connector-line svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .connector-line path {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 2;
+            stroke-dasharray: 5, 5;
+            animation: flow 1s linear infinite;
+        }
+
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -10;
+            }
+        }
+
+        .transform-functions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .transform-func {
+            padding: 0.5rem;
+            background: var(--bg);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .func-icon {
+            color: var(--primary);
+        }
+
+        .output-preview {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-family: 'Consolas', monospace;
+            font-size: 0.75rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .preview-title {
+            font-size: 0.625rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .function-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .function-item {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+        }
+
+        .function-item:hover {
+            border-color: var(--primary);
+            background: rgba(132, 204, 22, 0.1);
+        }
+
+        .function-item.active {
+            border-color: var(--primary);
+            background: rgba(132, 204, 22, 0.2);
+        }
+
+        .func-name {
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .func-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .field-mapping {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+        }
+
+        .field-mapping input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'Consolas', monospace;
+            font-size: 0.75rem;
+        }
+
+        .field-mapping input:focus {
+            outline: none;
+        }
+
+        .arrow {
+            color: var(--primary);
+        }
+
+        .add-mapping-btn {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .add-mapping-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .tab-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 0.5rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: #0a0a0f;
+            border-color: var(--primary);
+        }
+
+        .tab:hover:not(.active) {
+            border-color: var(--primary);
+        }
+
+        @media (max-width: 1200px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto 1fr;
+            }
+            
+            .panel {
+                max-height: 200px;
+            }
+            
+            .source-panel, .transform-panel {
+                border: none;
+                border-bottom: 1px solid var(--border);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🔄</div>
+                <div class="logo-text">
+                    <h1>Data Mapper</h1>
+                    <p>Visual Data Transformation Tool</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="loadSample()">📥 Load Sample</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ Clear</button>
+                <button class="btn btn-primary" onclick="executeMapping()">▶️ Execute</button>
+            </div>
+        </header>
+
+        <aside class="panel source-panel">
+            <h3 class="panel-title">Source Data (JSON)</h3>
+            <textarea id="sourceInput" class="source-editor" placeholder='{"users": [{"id": 1, "name": "Alice"}]}'></textarea>
+            <div class="json-tree" id="sourceTree"></div>
+        </aside>
+
+        <main class="main-canvas">
+            <div class="canvas-grid"></div>
+            <div class="mapping-area">
+                <!-- Source Node -->
+                <div class="mapping-node source" id="sourceNode">
+                    <div class="node-header">
+                        <div class="node-icon">📥</div>
+                        <div class="node-title">Source</div>
+                    </div>
+                    <div class="node-content" id="sourceNodeContent">
+                        <div class="node-field"><span class="field-connector"></span>No data loaded</div>
+                    </div>
+                </div>
+
+                <!-- Transform Node -->
+                <div class="mapping-node transform" id="transformNode">
+                    <div class="node-header">
+                        <div class="node-icon">⚡</div>
+                        <div class="node-title">Transform</div>
+                    </div>
+                    <div class="transform-functions" id="transformFunctions">
+                        <div class="transform-func"><span class="func-icon">→</span> Map Fields</div>
+                        <div class="transform-func"><span class="func-icon">→</span> Filter</div>
+                    </div>
+                </div>
+
+                <!-- Target Node -->
+                <div class="mapping-node target" id="targetNode">
+                    <div class="node-header">
+                        <div class="node-icon">📤</div>
+                        <div class="node-title">Target</div>
+                    </div>
+                    <div class="node-content" id="targetNodeContent">
+                        <div class="node-field"><span class="field-connector"></span>Awaiting mapping...</div>
+                    </div>
+                </div>
+
+                <!-- Connector Lines (SVG) -->
+                <svg class="connector-line" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="var(--primary)" />
+                        </marker>
+                    </defs>
+                </svg>
+            </div>
+        </main>
+
+        <aside class="panel transform-panel">
+            <h3 class="panel-title">Transform Configuration</h3>
+            
+            <div class="tab-group">
+                <div class="tab active" onclick="switchTab('map')">Map</div>
+                <div class="tab" onclick="switchTab('filter')">Filter</div>
+                <div class="tab" onclick="switchTab('functions')">Functions</div>
+            </div>
+
+            <div id="mapTab" class="tab-content">
+                <div class="field-mappings" id="fieldMappings">
+                    <!-- Field mappings will be added here -->
+                </div>
+                <button class="add-mapping-btn" onclick="addMapping()">+ Add Mapping</button>
+            </div>
+
+            <div id="filterTab" class="tab-content" style="display: none;">
+                <div class="form-group">
+                    <label>Filter Expression</label>
+                    <textarea id="filterExpr" placeholder="item.age > 18"></textarea>
+                </div>
+            </div>
+
+            <div id="functionsTab" class="tab-content" style="display: none;">
+                <div class="function-list">
+                    <div class="function-item" onclick="addFunction('uppercase')">
+                        <div class="func-name">toUpperCase()</div>
+                        <div class="func-desc">Convert string to uppercase</div>
+                    </div>
+                    <div class="function-item" onclick="addFunction('lowercase')">
+                        <div class="func-name">toLowerCase()</div>
+                        <div class="func-desc">Convert string to lowercase</div>
+                    </div>
+                    <div class="function-item" onclick="addFunction('trim')">
+                        <div class="func-name">trim()</div>
+                        <div class="func-desc">Remove whitespace</div>
+                    </div>
+                    <div class="function-item" onclick="addFunction('parseInt')">
+                        <div class="func-name">parseInt()</div>
+                        <div class="func-desc">Parse as integer</div>
+                    </div>
+                    <div class="function-item" onclick="addFunction('concat')">
+                        <div class="func-name">concat()</div>
+                        <div class="func-desc">Concatenate strings</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="output-preview">
+                <div class="preview-title">Output Preview</div>
+                <pre id="outputPreview">// Execute mapping to see output</pre>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        let sourceData = null;
+        let mappings = [];
+        let activeTab = 'map';
+
+        function loadSample() {
+            const sample = {
+                users: [
+                    { id: 1, firstName: "Alice", lastName: "Johnson", email: "alice@example.com", age: 28, active: true },
+                    { id: 2, firstName: "Bob", lastName: "Smith", email: "bob@example.com", age: 34, active: true },
+                    { id: 3, firstName: "Carol", lastName: "Williams", email: "carol@example.com", age: 45, active: false }
+                ]
+            };
+            document.getElementById('sourceInput').value = JSON.stringify(sample, null, 2);
+            parseSource();
+        }
+
+        function parseSource() {
+            try {
+                const input = document.getElementById('sourceInput').value;
+                sourceData = JSON.parse(input);
+                updateSourceTree();
+                updateSourceNode();
+                initializeDefaultMappings();
+            } catch (e) {
+                console.error('Invalid JSON:', e);
+            }
+        }
+
+        function updateSourceTree() {
+            const tree = document.getElementById('sourceTree');
+            if (!sourceData) {
+                tree.innerHTML = '<div class="json-item">No valid JSON</div>';
+                return;
+            }
+
+            tree.innerHTML = renderObject(sourceData, '');
+        }
+
+        function renderObject(obj, prefix, depth = 0) {
+            let html = '';
+            for (let key in obj) {
+                const value = obj[key];
+                const fullPath = prefix ? `${prefix}.${key}` : key;
+                const type = Array.isArray(value) ? 'array' : typeof value;
+                
+                html += `
+                    <div class="json-item" style="padding-left: ${depth * 12}px" onclick="selectField('${fullPath}')">
+                        <span class="json-key">${key}</span>
+                        <span class="json-value">${type === 'object' || type === 'array' ? '{...}' : value}</span>
+                        <span class="json-type">${type}</span>
+                    </div>
+                `;
+                
+                if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+                    html += renderObject(value, fullPath, depth + 1);
+                } else if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object') {
+                    html += renderObject(value[0], `${fullPath}[0]`, depth + 1);
+                }
+            }
+            return html;
+        }
+
+        function selectField(path) {
+            console.log('Selected:', path);
+            // Could highlight or add to mapping
+        }
+
+        function updateSourceNode() {
+            const content = document.getElementById('sourceNodeContent');
+            if (!sourceData) {
+                content.innerHTML = '<div class="node-field"><span class="field-connector"></span>No data loaded</div>';
+                return;
+            }
+
+            const fields = getFields(sourceData);
+            content.innerHTML = fields.slice(0, 5).map(field => 
+                `<div class="node-field"><span class="field-connector"></span>${field}</div>`
+            ).join('') + (fields.length > 5 ? `<div class="node-field" style="color: var(--text-muted)">+${fields.length - 5} more...</div>` : '');
+        }
+
+        function getFields(obj, prefix = '') {
+            let fields = [];
+            for (let key in obj) {
+                const fullPath = prefix ? `${prefix}.${key}` : key;
+                if (typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key])) {
+                    fields = fields.concat(getFields(obj[key], fullPath));
+                } else {
+                    fields.push(fullPath);
+                }
+            }
+            return fields;
+        }
+
+        function initializeDefaultMappings() {
+            if (!sourceData) return;
+            
+            const sourceFields = getFields(sourceData);
+            mappings = [];
+            
+            sourceFields.slice(0, 3).forEach(field => {
+                mappings.push({
+                    source: field,
+                    target: field.split('.').pop(),
+                    transform: null
+                });
+            });
+            
+            renderMappings();
+            updateTargetNode();
+        }
+
+        function renderMappings() {
+            const container = document.getElementById('fieldMappings');
+            container.innerHTML = mappings.map((mapping, index) => `
+                <div class="field-mapping">
+                    <input type="text" value="${mapping.source}" placeholder="source.field" 
+                           onchange="updateMapping(${index}, 'source', this.value)">
+                    <span class="arrow">→</span>
+                    <input type="text" value="${mapping.target}" placeholder="targetField"
+                           onchange="updateMapping(${index}, 'target', this.value)">
+                    <button onclick="removeMapping(${index})" style="background: none; border: none; color: var(--danger); cursor: pointer;">×</button>
+                </div>
+            `).join('');
+        }
+
+        function addMapping() {
+            mappings.push({ source: '', target: '', transform: null });
+            renderMappings();
+        }
+
+        function removeMapping(index) {
+            mappings.splice(index, 1);
+            renderMappings();
+            updateTargetNode();
+        }
+
+        function updateMapping(index, field, value) {
+            mappings[index][field] = value;
+            updateTargetNode();
+        }
+
+        function updateTargetNode() {
+            const content = document.getElementById('targetNodeContent');
+            if (mappings.length === 0) {
+                content.innerHTML = '<div class="node-field"><span class="field-connector"></span>No mappings defined</div>';
+                return;
+            }
+
+            content.innerHTML = mappings.filter(m => m.target).map(m => 
+                `<div class="node-field"><span class="field-connector"></span>${m.target}</div>`
+            ).join('');
+        }
+
+        function addFunction(func) {
+            console.log('Adding function:', func);
+            alert(`Function "${func}" would be applied to selected field`);
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+            
+            document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(`${tab}Tab`).style.display = 'block';
+        }
+
+        function executeMapping() {
+            if (!sourceData) {
+                alert('Please load source data first');
+                return;
+            }
+
+            const result = transformData(sourceData, mappings);
+            document.getElementById('outputPreview').textContent = JSON.stringify(result, null, 2);
+            
+            // Animate execution
+            const nodes = document.querySelectorAll('.mapping-node');
+            nodes.forEach((node, i) => {
+                setTimeout(() => {
+                    node.style.boxShadow = '0 0 30px rgba(132, 204, 22, 0.5)';
+                    setTimeout(() => {
+                        node.style.boxShadow = '';
+                    }, 500);
+                }, i * 300);
+            });
+        }
+
+        function transformData(data, mappings) {
+            const result = [];
+            const arrayKey = Object.keys(data).find(k => Array.isArray(data[k]));
+            
+            if (arrayKey) {
+                data[arrayKey].forEach(item => {
+                    const newItem = {};
+                    mappings.forEach(mapping => {
+                        if (mapping.source && mapping.target) {
+                            const value = getNestedValue(item, mapping.source);
+                            setNestedValue(newItem, mapping.target, value);
+                        }
+                    });
+                    result.push(newItem);
+                });
+            }
+            
+            return result;
+        }
+
+        function getNestedValue(obj, path) {
+            return path.split('.').reduce((current, key) => current?.[key], obj);
+        }
+
+        function setNestedValue(obj, path, value) {
+            const keys = path.split('.');
+            const last = keys.pop();
+            const target = keys.reduce((current, key) => {
+                if (!current[key]) current[key] = {};
+                return current[key];
+            }, obj);
+            target[last] = value;
+        }
+
+        function clearAll() {
+            document.getElementById('sourceInput').value = '';
+            sourceData = null;
+            mappings = [];
+            updateSourceTree();
+            updateSourceNode();
+            renderMappings();
+            updateTargetNode();
+            document.getElementById('outputPreview').textContent = '// Execute mapping to see output';
+        }
+
+        // Initialize
+        document.getElementById('sourceInput').addEventListener('blur', parseSource);
+        loadSample();
+    </script>
+</body>
+</html>
